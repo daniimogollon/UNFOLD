@@ -151,6 +151,10 @@ nav button[aria-current=page]{color:var(--blanco);box-shadow:inset 0 -2px 0 var(
 
  <section id="v-perfil" hidden>
   <h2>Perfil</h2>
+  <h3>Recordatorios</h3>
+  <p class="mut">La app te envía una frase cada cierto tiempo. Solo funciona en la app instalada (APK).</p>
+  <div class="fichas" id="notiOpc"></div>
+  <p class="mini" id="notiEstado"></p>
   <h3>Favoritos</h3>
   <div id="favoritos" class="lista"></div>
   <h3 style="margin-top:8px">Mensajes guardados</h3>
@@ -431,6 +435,32 @@ $('abrirMenu').onclick=()=>{pintarLista();$('menuChats').hidden=false};
 $('menuCerrar').onclick=cerrarMenu;$('menuFondo').onclick=cerrarMenu;$('nuevoChat').onclick=nuevoChat;
 $('borrarIA').onclick=()=>{chats=chats.filter(x=>x.id!==chatId);persistir();nuevoChat()};
 pintarModos();pintarChat();
+
+/* Recordatorios: una frase cada 30 min o 2 h (solo en la app instalada) */
+const NOTI_KEY='unfold-noti';
+let notiMin=0;try{notiMin=+localStorage.getItem(NOTI_KEY)||0}catch(e){}
+async function programarNoti(min){
+  const LN=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
+  if(!LN)return 'web';
+  try{
+    const pend=await LN.getPending();
+    if(pend.notifications.length)await LN.cancel({notifications:pend.notifications});
+    if(!min)return 'ok';
+    const p=await LN.requestPermissions();
+    if(p.display!=='granted')return 'permiso';
+    const n=min===30?96:84,t0=Date.now();
+    await LN.schedule({notifications:Array.from({length:n},(_,i)=>({id:i+1,title:'UNFOLD',body:F[Math.floor(Math.random()*F.length)][1].slice(0,200),schedule:{at:new Date(t0+(i+1)*min*60000),allowWhileIdle:true}}))});
+    return 'ok';
+  }catch(e){return 'error'}
+}
+const NOTI_TXT={web:'Solo disponible en la app instalada.',permiso:'Falta permitir las notificaciones en los ajustes del teléfono.',error:'No se pudo programar. Intenta de nuevo.'};
+function pintarNoti(msg){
+  $('notiOpc').replaceChildren(...[[0,'Apagado'],[30,'Cada 30 min'],[120,'Cada 2 horas']].map(([m,n])=>{
+    const b=el('button','ficha',n);b.type='button';b.setAttribute('aria-pressed',m===notiMin);
+    b.onclick=async()=>{const r=await programarNoti(m);if(r==='ok'){notiMin=m;try{localStorage.setItem(NOTI_KEY,String(m))}catch(e){}}pintarNoti(NOTI_TXT[r]||'')};return b}));
+  $('notiEstado').textContent=msg!==undefined?msg:(notiMin?'La próxima llega en '+notiMin+' min y luego se repite.':'');
+}
+pintarNoti();if(notiMin)programarNoti(notiMin);
 
 /* Navegación */
 let vista='inicio';

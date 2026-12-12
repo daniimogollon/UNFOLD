@@ -1,0 +1,6 @@
+{
+  "appId": "com.dannylab.unfold",
+  "appName": "UNFOLD",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
