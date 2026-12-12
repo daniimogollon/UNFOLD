@@ -51,10 +51,27 @@ blockquote{margin:0;font:italic 400 21px/1.4 var(--frase);white-space:pre-line;t
 .vid::before{content:"";position:absolute;left:50%;top:50%;margin:-10px 0 0 -6px;border-style:solid;border-width:10px 0 10px 18px;border-color:transparent transparent transparent var(--rosa);z-index:1}
 .vid::after{background:rgba(9,9,9,.62)}
 .clip{width:100%;aspect-ratio:16/9;border-radius:10px;background:#000;display:block}
-.chat{display:flex;flex-direction:column;gap:10px;min-height:120px}
-.burbuja{max-width:88%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg2);border:1px solid var(--line)}
-.burbuja.yo{align-self:flex-end;background:var(--vino);border-color:var(--carmesi)}
-.burbuja.sis{color:var(--mut);font-size:13px;background:transparent;border-style:dashed}
+.iaCab{display:flex;gap:12px;align-items:center}
+.iaPunto{flex:none;width:12px;height:12px;border-radius:50%;background:var(--carmesi);box-shadow:0 0 0 4px rgba(165,43,66,.18),0 0 18px rgba(165,43,66,.55);animation:pulso 3s ease-in-out infinite}
+@keyframes pulso{50%{box-shadow:0 0 0 7px rgba(165,43,66,.08),0 0 24px rgba(165,43,66,.7)}}
+.iaCaja{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,rgba(21,16,21,.9),rgba(9,9,9,.9))}
+.chat{display:flex;flex-direction:column;gap:10px;min-height:220px;max-height:min(50dvh,440px);overflow-y:auto;scrollbar-width:none;scroll-behavior:smooth;padding:2px}.chat::-webkit-scrollbar{display:none}
+.burbuja{max-width:86%;padding:11px 15px;border-radius:18px 18px 18px 6px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg2);border:1px solid var(--line);line-height:1.55;animation:entra .25s ease-out}
+.burbuja.yo{align-self:flex-end;border-radius:18px 18px 6px 18px;background:linear-gradient(135deg,var(--vino),var(--carmesi));border-color:transparent}
+.burbuja.sis{align-self:center;max-width:100%;text-align:center;color:var(--rosa);font-size:13px;background:transparent;border:1px dashed var(--vino);border-radius:14px}
+.burbuja.punt{display:flex;gap:5px;padding:14px 16px}.burbuja.punt i{width:7px;height:7px;border-radius:50%;background:var(--rosa);opacity:.4;animation:punt 1.2s infinite}
+.burbuja.punt i:nth-child(2){animation-delay:.2s}.burbuja.punt i:nth-child(3){animation-delay:.4s}
+@keyframes punt{40%{opacity:1;transform:translateY(-3px)}}
+@keyframes entra{from{opacity:0;transform:translateY(6px)}}
+.bienvenida{margin:auto;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;padding:10px}
+.bienvenida .frase{font:italic 500 21px/1.3 var(--frase);color:var(--blanco)}
+.sugs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.sugs button{border-radius:999px;font-size:13px;min-height:0;padding:8px 14px;color:var(--rosa)}
+.iaForm{display:flex;gap:8px;align-items:flex-end;padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:26px;background:var(--bg)}
+.iaForm:focus-within{border-color:var(--carmesi)}
+.iaForm textarea{flex:1;min-width:0;border:0;background:transparent;resize:none;padding:10px 0;max-height:120px;outline:none;line-height:1.4}
+.iaEnviar{flex:none;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center}
+.iaPie{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.iaPie label{display:flex;align-items:center;gap:8px}.iaPie button{border:0;min-height:36px;padding:6px 8px;font-size:13px;color:var(--mut)}
 .mini{font-size:12px;color:var(--mut)}
 canvas{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
 #imagenFinal{width:100%;border-radius:10px}
@@ -85,18 +102,21 @@ nav button[aria-current=page]{color:var(--blanco);box-shadow:inset 0 -2px 0 var(
  </section>
 
  <section id="v-ia" hidden>
-  <h2>IA</h2>
-  <p class="mut">Un espacio para hablar sin juicios. Es una IA: no es terapeuta y no reemplaza a nadie de carne y hueso.</p>
+  <div class="iaCab"><span class="iaPunto"></span><div><h2>IA</h2><p class="mini">Es una IA: no es terapeuta ni reemplaza a nadie de carne y hueso.</p></div></div>
   <div class="aviso" id="iaSinConexion" hidden>La IA todavía no está conectada. Falta poner la dirección de tu servidor en config.js.</div>
-  <div class="fichas" id="modos"></div>
+  <div class="iaCaja">
+   <div id="chat" class="chat" aria-live="polite"></div>
+   <div class="fichas" id="modos"></div>
+   <form id="formIA" class="iaForm">
+    <textarea id="msgIA" rows="1" maxlength="800" placeholder="Escribe lo que quieras contar" autocomplete="off" aria-label="Mensaje"></textarea>
+    <button class="pri iaEnviar" type="submit" id="enviarIA" aria-label="Enviar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+   </form>
+  </div>
   <p class="mini" id="modoDesc"></p>
-  <div id="chat" class="chat" aria-live="polite"></div>
-  <form id="formIA" class="fila">
-   <input type="text" id="msgIA" maxlength="800" placeholder="Escribe lo que quieras contar" autocomplete="off" aria-label="Mensaje">
-   <button class="pri" type="submit" id="enviarIA" style="flex:0 0 auto">Enviar</button>
-  </form>
-  <label style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="adulto"> Tengo 18 años o más</label>
-  <div class="fila"><button id="borrarIA">Borrar conversación</button></div>
+  <div class="iaPie">
+   <label><input type="checkbox" id="adulto"> Tengo 18 años o más</label>
+   <button id="borrarIA" type="button">Borrar conversación</button>
+  </div>
   <p class="mini">Tu conversación no se guarda: se borra al cerrar la app. Se envía a un servidor para que la IA pueda responder.</p>
  </section>
 
@@ -302,39 +322,48 @@ $('guardarDia').onclick=()=>{const t=$('diarioTxt').value.trim();if(!t)return;D.
 /* IA: el servidor (Cloudflare Worker) guarda la clave; aquí solo se manda el texto */
 const IA_URL=(window.DANNY_CONFIG||{}).ia||'';
 const MODOS_IA={
- desahogo:['Desahogarme','Escribe lo que sientes. Te escucho y no te juzgo.'],
- entender:['Entender lo que siento','Te ayudo a ponerle nombre a lo que pasa.'],
- directo:['Hablar directo','Respuestas claras y sin rodeos.'],
- adelante:['Seguir adelante','Pasos pequeños para hoy.'],
- carta:['Carta que nunca enviaré','Te ayudo a escribir lo que no dijiste.'],
- reflexion:['Reflexionar','Mirar la situación desde otro ángulo.']};
-let modoIA='desahogo',conversacion=[],pensando=false;
+ libre:['','Escribe lo que sientes. La IA se adapta a lo que necesites.'],
+ carta:['Carta que nunca enviaré','Te ayudo a escribir lo que no dijiste. No hace falta enviarla.']};
+let modoIA='libre',conversacion=[],pensando=false;
 try{$('adulto').checked=localStorage.getItem('dannylab-adulto')==='1'}catch(e){}
 $('adulto').onchange=e=>{try{localStorage.setItem('dannylab-adulto',e.target.checked?'1':'0')}catch(x){}};
 function pintarModos(){
-  $('modos').replaceChildren(...Object.entries(MODOS_IA).map(([k,[n]])=>{const b=el('button','ficha',n);b.type='button';b.setAttribute('aria-pressed',k===modoIA);
-    b.onclick=()=>{modoIA=k;pintarModos()};return b}));
+  const b=el('button','ficha','✎ Carta que nunca enviaré');b.type='button';b.setAttribute('aria-pressed',modoIA==='carta');
+  b.onclick=()=>{modoIA=modoIA==='carta'?'libre':'carta';pintarModos()};
+  $('modos').replaceChildren(b);
   $('modoDesc').textContent=MODOS_IA[modoIA][1];
+}
+const SUGS=[['Necesito desahogarme','Necesito desahogarme.'],['No sé qué siento','No sé bien qué siento y quiero entenderlo.'],['Escribir una carta','__carta']];
+function bienvenida(){
+  const d=el('div','bienvenida');
+  d.append(el('div','frase','¿Qué tienes dentro hoy?'),el('p','mini','Escribe sin filtro. Aquí no se juzga.'));
+  const g=el('div','sugs');
+  SUGS.forEach(([n,t])=>{const b=el('button','',n);b.type='button';b.onclick=()=>{if(t==='__carta'){modoIA='carta';pintarModos();$('msgIA').placeholder='¿A quién va dirigida y qué quieres decirle?'}else{$('msgIA').value=t;}$('msgIA').focus();ajustar()};g.append(b)});
+  d.append(g);return d;
 }
 function pintarChat(extra){
   const c=$('chat');
-  const burbujas=conversacion.map(m=>el('div','burbuja'+(m.rol==='user'?' yo':''),m.texto));
-  if(!burbujas.length)burbujas.push(el('div','burbuja sis','Elige cómo quieres hablar y escribe tu primer mensaje.'));
-  if(extra)burbujas.push(el('div','burbuja sis',extra));
-  c.replaceChildren(...burbujas);burbujas.at(-1).scrollIntoView({block:'nearest'});
+  const nodos=conversacion.map(m=>el('div','burbuja'+(m.rol==='user'?' yo':''),m.texto));
+  if(!nodos.length&&!extra)nodos.push(bienvenida());
+  if(extra==='Escribiendo…'){const p=el('div','burbuja punt');p.append(el('i'),el('i'),el('i'));nodos.push(p)}
+  else if(extra)nodos.push(el('div','burbuja sis',extra));
+  c.replaceChildren(...nodos);c.scrollTop=c.scrollHeight;
 }
+function ajustar(){const t=$('msgIA');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'}
+$('msgIA').addEventListener('input',ajustar);
+$('msgIA').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();$('formIA').requestSubmit()}});
 $('formIA').onsubmit=async e=>{
   e.preventDefault();
   const texto=$('msgIA').value.trim();if(!texto||pensando)return;
   if(!IA_URL){$('iaSinConexion').hidden=false;return}
-  $('msgIA').value='';conversacion.push({rol:'user',texto});pensando=true;$('enviarIA').disabled=true;pintarChat('Escribiendo…');
+  $('msgIA').value='';ajustar();conversacion.push({rol:'user',texto});pensando=true;$('enviarIA').disabled=true;pintarChat('Escribiendo…');
   try{
     const r=await fetch(IA_URL,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({modo:modoIA,adulto:$('adulto').checked,mensajes:conversacion.slice(-14)})});
     const d=await r.json().catch(()=>({}));
     if(!r.ok||!d.respuesta)throw new Error(d.error||'No pude conectarme.');
     conversacion.push({rol:'assistant',texto:d.respuesta});pintarChat();
-  }catch(x){conversacion.pop();$('msgIA').value=texto;pintarChat(x.message==='Failed to fetch'?'Sin conexión con el servidor. Revisa tu internet.':x.message)}
+  }catch(x){conversacion.pop();$('msgIA').value=texto;ajustar();pintarChat(x.message==='Failed to fetch'?'Sin conexión con el servidor. Revisa tu internet.':x.message)}
   pensando=false;$('enviarIA').disabled=false;
 };
 $('borrarIA').onclick=()=>{conversacion=[];pintarChat()};
