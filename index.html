@@ -70,8 +70,21 @@ blockquote{margin:0;font:italic 400 21px/1.4 var(--frase);white-space:pre-line;t
 .iaForm:focus-within{border-color:var(--carmesi)}
 .iaForm textarea{flex:1;min-width:0;border:0;background:transparent;resize:none;padding:10px 0;max-height:120px;outline:none;line-height:1.4}
 .iaEnviar{flex:none;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center}
+.gbtn{display:block;margin-top:8px;border:0;min-height:30px;padding:2px 0;font-size:12px;color:var(--rosa);background:transparent}
+.gbtn:disabled{opacity:.7}
+.clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;white-space:pre-wrap}
 .iaPie{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
 .iaPie label{display:flex;align-items:center;gap:8px}.iaPie button{border:0;min-height:36px;padding:6px 8px;font-size:13px;color:var(--mut)}
+.menuBtn{flex:none;width:44px;padding:0;display:grid;place-items:center;border-radius:12px}
+.menuChats{position:fixed;inset:0;z-index:50}.menuFondo{position:absolute;inset:0;background:rgba(0,0,0,.65)}
+.menuPanel{position:absolute;left:0;top:0;bottom:0;width:min(84%,340px);box-sizing:border-box;background:var(--bg2);border-right:1px solid var(--line);padding:max(18px,env(safe-area-inset-top,0px)) 16px 16px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;animation:desliza .2s ease-out}
+@keyframes desliza{from{transform:translateX(-100%)}}
+.menuTop{display:flex;justify-content:space-between;align-items:center}.menuTop button{border:0;min-height:36px;padding:6px 10px}
+.listaChats{display:flex;flex-direction:column;gap:6px}
+.chatItem{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.chatItem.act{border-color:var(--carmesi)}
+.chatAbrir{flex:1;min-width:0;border:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px}
+.chatT{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chatBorrar{flex:none;border:0;min-height:36px;padding:6px 10px;font-size:12px;color:var(--mut)}
 .mini{font-size:12px;color:var(--mut)}
 canvas{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
 #imagenFinal{width:100%;border-radius:10px}
@@ -102,7 +115,8 @@ nav button[aria-current=page]{color:var(--blanco);box-shadow:inset 0 -2px 0 var(
  </section>
 
  <section id="v-ia" hidden>
-  <div class="iaCab"><span class="iaPunto"></span><div><h2>IA</h2><p class="mini">Es una IA: no es terapeuta ni reemplaza a nadie de carne y hueso.</p></div></div>
+  <div class="iaCab"><button id="abrirMenu" class="menuBtn" type="button" aria-label="Mis chats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div><h2>Foold</h2><p class="mini">Inteligencia Artificial de Danny.B · en desarrollo. No es terapeuta ni reemplaza a nadie de carne y hueso.</p></div></div>
+  <div id="menuChats" class="menuChats" hidden><div class="menuFondo" id="menuFondo"></div><aside class="menuPanel"><div class="menuTop"><strong>Mis chats</strong><button id="menuCerrar" type="button" aria-label="Cerrar">✕</button></div><button class="pri" id="nuevoChat" type="button">＋ Nuevo chat</button><div id="listaChats" class="listaChats"></div><p class="mini">Se guardan solo en este teléfono.</p></aside></div>
   <div class="aviso" id="iaSinConexion" hidden>La IA todavía no está conectada. Falta poner la dirección de tu servidor en config.js.</div>
   <div class="iaCaja">
    <div id="chat" class="chat" aria-live="polite"></div>
@@ -115,9 +129,9 @@ nav button[aria-current=page]{color:var(--blanco);box-shadow:inset 0 -2px 0 var(
   <p class="mini" id="modoDesc"></p>
   <div class="iaPie">
    <label><input type="checkbox" id="adulto"> Tengo 18 años o más</label>
-   <button id="borrarIA" type="button">Borrar conversación</button>
+   <button id="borrarIA" type="button">Borrar este chat</button>
   </div>
-  <p class="mini">Tu conversación no se guarda: se borra al cerrar la app. Se envía a un servidor para que la IA pueda responder.</p>
+  <p class="mini">Tus chats se guardan solo en este dispositivo y puedes borrarlos cuando quieras. Cada mensaje se envía a un servidor para que la IA pueda responder.</p>
  </section>
 
  <section id="v-crear" hidden>
@@ -139,6 +153,9 @@ nav button[aria-current=page]{color:var(--blanco);box-shadow:inset 0 -2px 0 var(
   <h2>Perfil</h2>
   <h3>Favoritos</h3>
   <div id="favoritos" class="lista"></div>
+  <h3 style="margin-top:8px">Mensajes guardados</h3>
+  <p class="mut">Los mensajes de la IA que guardes se quedan solo en este teléfono. Toca uno para leerlo completo.</p>
+  <div id="guardadosIA" class="lista"></div>
   <h3 style="margin-top:8px">Diario</h3>
   <p class="mut">Solo se guarda en este teléfono. Nadie más lo ve.</p>
   <textarea id="diarioTxt" maxlength="2000" placeholder="¿Qué pasó hoy?"></textarea>
@@ -213,6 +230,7 @@ const F=[
 /* Datos del usuario: solo en este teléfono */
 let D={fav:[],diario:[]};
 try{const g=JSON.parse(localStorage.getItem('dannylab'));if(g&&Array.isArray(g.fav)&&Array.isArray(g.diario))D=g}catch(e){}
+D.ia=Array.isArray(D.ia)?D.ia:[];
 const guardar=()=>{try{localStorage.setItem('dannylab',JSON.stringify(D))}catch(e){}};
 const esFav=id=>D.fav.includes(id);
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
@@ -310,6 +328,13 @@ function confirmar(btn,fn){let listo=false,t,tm;btn.onclick=()=>{if(listo){clear
 function pintarPerfil(){
   const fv=D.fav.map(i=>F[i]).filter(Boolean);
   if(fv.length)lista($('favoritos'),fv);else $('favoritos').replaceChildren(el('p','mut','Aún no tienes favoritas. Toca “Favorita” en cualquier frase.'));
+  const gi=[...D.ia].reverse();
+  $('guardadosIA').replaceChildren(...(gi.length?gi:[null]).map(e=>{
+    if(!e)return el('p','mut','Cuando la IA te deje un mensaje que quieras conservar, toca “Guardar mensaje” en el chat.');
+    const w=el('div','entrada');w.append(el('span','cat',new Date(e.f).toLocaleString('es',{day:'numeric',month:'long',year:'numeric'})));
+    const p=el('p','clamp3',e.t);p.onclick=()=>p.classList.toggle('clamp3');w.append(p);
+    const b=el('button','','Eliminar');b.style.cssText='align-self:flex-start;min-height:36px;padding:4px 10px;font-size:12px;color:var(--mut)';
+    confirmar(b,()=>{D.ia=D.ia.filter(x=>x!==e&&x.f!==e.f);guardar();pintarPerfil();pintarChat()});w.append(b);return w}));
   const d=[...D.diario].reverse();
   $('diario').replaceChildren(...(d.length?d:[null]).map(e=>{
     if(!e)return el('p','mut','Tus entradas aparecerán aquí.');
@@ -343,7 +368,14 @@ function bienvenida(){
 }
 function pintarChat(extra){
   const c=$('chat');
-  const nodos=conversacion.map(m=>el('div','burbuja'+(m.rol==='user'?' yo':''),m.texto));
+  const nodos=conversacion.map(m=>{
+    if(m.rol==='user')return el('div','burbuja yo',m.texto);
+    const b=el('div','burbuja');b.append(el('span','',m.texto));
+    const g=el('button','gbtn');g.type='button';
+    const ya=()=>D.ia.some(x=>x.t===m.texto);
+    const marcar=()=>{g.textContent=ya()?'♥ Guardado en Perfil':'♡ Guardar mensaje';g.disabled=ya()};
+    marcar();g.onclick=()=>{if(!ya()){D.ia.push({f:Date.now(),t:m.texto});guardar();marcar()}};
+    b.append(g);return b});
   if(!nodos.length&&!extra)nodos.push(bienvenida());
   if(extra==='Escribiendo…'){const p=el('div','burbuja punt');p.append(el('i'),el('i'),el('i'));nodos.push(p)}
   else if(extra)nodos.push(el('div','burbuja sis',extra));
@@ -362,11 +394,42 @@ $('formIA').onsubmit=async e=>{
       body:JSON.stringify({modo:modoIA,adulto:$('adulto').checked,mensajes:conversacion.slice(-14)})});
     const d=await r.json().catch(()=>({}));
     if(!r.ok||!d.respuesta)throw new Error(d.error||'No pude conectarme.');
-    conversacion.push({rol:'assistant',texto:d.respuesta});pintarChat();
+    conversacion.push({rol:'assistant',texto:d.respuesta});pintarChat();guardarChat();
   }catch(x){conversacion.pop();$('msgIA').value=texto;ajustar();pintarChat(x.message==='Failed to fetch'?'Sin conexión con el servidor. Revisa tu internet.':x.message)}
   pensando=false;$('enviarIA').disabled=false;
 };
-$('borrarIA').onclick=()=>{conversacion=[];pintarChat()};
+/* Chats guardados solo en este dispositivo (localStorage) */
+const CLAVE_CHATS='unfold-chats';let chats=[],chatId=null;
+try{chats=JSON.parse(localStorage.getItem(CLAVE_CHATS)||'[]')}catch(e){chats=[]}
+function persistir(){try{localStorage.setItem(CLAVE_CHATS,JSON.stringify(chats))}catch(e){}}
+function guardarChat(){
+  if(!conversacion.length)return;
+  let c=chats.find(x=>x.id===chatId);
+  if(!c){chatId=Date.now().toString(36);c={id:chatId,t:conversacion[0].texto.slice(0,42),m:[]};chats.unshift(c)}
+  c.m=conversacion.slice(-100);c.f=Date.now();c.modo=modoIA;
+  chats.sort((a,b)=>b.f-a.f);chats=chats.slice(0,50);persistir();
+}
+function cerrarMenu(){$('menuChats').hidden=true}
+function nuevoChat(){conversacion=[];chatId=null;modoIA='libre';pintarModos();pintarChat();cerrarMenu()}
+function abrirChat(id){const c=chats.find(x=>x.id===id);if(!c)return;chatId=id;conversacion=c.m.slice();modoIA=c.modo||'libre';pintarModos();pintarChat();cerrarMenu()}
+function pintarLista(){
+  const l=$('listaChats');
+  if(!chats.length){l.replaceChildren(el('p','mini','Aún no tienes chats guardados.'));return}
+  l.replaceChildren(...chats.map(c=>{
+    const f=el('div','chatItem'+(c.id===chatId?' act':''));
+    const a=el('button','chatAbrir');a.type='button';
+    a.append(el('span','chatT',c.t||'Chat'),el('span','mini',new Date(c.f).toLocaleDateString('es',{day:'numeric',month:'short'})));
+    a.onclick=()=>abrirChat(c.id);
+    const d=el('button','chatBorrar','✕');d.type='button';d.setAttribute('aria-label','Borrar chat');
+    d.onclick=()=>{
+      if(d.dataset.ok){chats=chats.filter(x=>x.id!==c.id);persistir();if(c.id===chatId)nuevoChat();pintarLista()}
+      else{d.dataset.ok='1';d.textContent='¿Borrar?';setTimeout(()=>{d.dataset.ok='';d.textContent='✕'},3000)}
+    };
+    f.append(a,d);return f}));
+}
+$('abrirMenu').onclick=()=>{pintarLista();$('menuChats').hidden=false};
+$('menuCerrar').onclick=cerrarMenu;$('menuFondo').onclick=cerrarMenu;$('nuevoChat').onclick=nuevoChat;
+$('borrarIA').onclick=()=>{chats=chats.filter(x=>x.id!==chatId);persistir();nuevoChat()};
 pintarModos();pintarChat();
 
 /* Navegación */
