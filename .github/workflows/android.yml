@@ -32,6 +32,150 @@ jobs:
       - name: Permisos de notificaciones
         run: |
           sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+      - name: Widget de frases
+        run: |
+          python3 - <<'PY'
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p,encoding='utf-8').read()
+          r='''<receiver android:name=".FraseWidget" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_frase_info" /></receiver>'''
+          s=s.replace('</application>',r+'</application>',1)
+          open(p,'w',encoding='utf-8').write(s)
+          PY
+          mkdir -p android/app/src/main/java/com/dannylab/unfold
+          cat > android/app/src/main/java/com/dannylab/unfold/FraseWidget.java <<'EOF'
+          package com.dannylab.unfold;
+
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.widget.RemoteViews;
+          import org.json.JSONArray;
+          import java.util.Random;
+
+          public class FraseWidget extends AppWidgetProvider {
+              static final String ACCION = "com.dannylab.unfold.NUEVA_FRASE";
+              static final String[] BASE = {
+                  "Escribe lo que sientes. Aquí no se juzga.",
+                  "No tienes que tenerlo todo claro hoy.",
+                  "Sentirlo también es avanzar."
+              };
+
+              static String frase(Context c) {
+                  try {
+                      SharedPreferences sp = c.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE);
+                      String j = sp.getString("widget_frases", null);
+                      if (j != null) {
+                          JSONArray a = new JSONArray(j);
+                          if (a.length() > 0) return a.getString(new Random().nextInt(a.length()));
+                      }
+                  } catch (Exception e) { }
+                  return BASE[new Random().nextInt(BASE.length)];
+              }
+
+              static void pintar(Context c, AppWidgetManager m, int id) {
+                  RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_frase);
+                  v.setTextViewText(R.id.wFrase, frase(c));
+                  int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+                  Intent abrir = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+                  if (abrir != null) v.setOnClickPendingIntent(R.id.wRaiz, PendingIntent.getActivity(c, 0, abrir, flags));
+                  Intent otra = new Intent(c, FraseWidget.class);
+                  otra.setAction(ACCION);
+                  v.setOnClickPendingIntent(R.id.wOtra, PendingIntent.getBroadcast(c, 1, otra, flags));
+                  m.updateAppWidget(id, v);
+              }
+
+              @Override
+              public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+                  for (int id : ids) pintar(c, m, id);
+              }
+
+              @Override
+              public void onReceive(Context c, Intent i) {
+                  super.onReceive(c, i);
+                  if (ACCION.equals(i.getAction())) {
+                      AppWidgetManager m = AppWidgetManager.getInstance(c);
+                      for (int id : m.getAppWidgetIds(new ComponentName(c, FraseWidget.class))) pintar(c, m, id);
+                  }
+              }
+          }
+          EOF
+          mkdir -p android/app/src/main/res/layout
+          cat > android/app/src/main/res/layout/widget_frase.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/wRaiz"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:padding="16dp"
+              android:background="@drawable/widget_bg">
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal">
+                  <TextView
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="U N F O L D"
+                      android:textColor="#C98A98"
+                      android:textSize="11sp"
+                      android:textStyle="bold" />
+                  <TextView
+                      android:id="@+id/wOtra"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:padding="4dp"
+                      android:text="&#8635;"
+                      android:textColor="#C98A98"
+                      android:textSize="20sp" />
+              </LinearLayout>
+              <TextView
+                  android:id="@+id/wFrase"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:ellipsize="end"
+                  android:gravity="center_vertical"
+                  android:maxLines="6"
+                  android:text="Escribe lo que sientes."
+                  android:textColor="#F5F0F1"
+                  android:textSize="16sp"
+                  android:textStyle="italic" />
+          </LinearLayout>
+          EOF
+          mkdir -p android/app/src/main/res/drawable
+          cat > android/app/src/main/res/drawable/widget_bg.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <gradient android:startColor="#641B2B" android:endColor="#090909" android:angle="315" />
+              <corners android:radius="24dp" />
+              <stroke android:width="1dp" android:color="#4A1D29" />
+          </shape>
+          EOF
+          mkdir -p android/app/src/main/res/xml
+          cat > android/app/src/main/res/xml/widget_frase_info.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="250dp"
+              android:minHeight="110dp"
+              android:updatePeriodMillis="1800000"
+              android:initialLayout="@layout/widget_frase"
+              android:resizeMode="horizontal|vertical"
+              android:widgetCategory="home_screen"
+              android:description="@string/widget_desc" />
+          EOF
+          mkdir -p android/app/src/main/res/values
+          cat > android/app/src/main/res/values/widget_strings.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="widget_desc">Una frase de UNFOLD en tu pantalla de inicio</string>
+          </resources>
+          EOF
       - name: Construir APK
         run: |
           cd android
