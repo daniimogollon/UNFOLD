@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["index.html", "config.js", "icon-only.png", "icon-foreground.png", "icon-background.png", "package.json", "capacitor.config.json", ".github/workflows/android.yml"]
+    paths: ["index.html", "config.js", "icon-only.png", "icon-foreground.png", "package.json", "capacitor.config.json", ".github/workflows/android.yml"]
 
 jobs:
   apk:
@@ -25,10 +25,28 @@ jobs:
           mkdir -p www
           cp index.html config.js www/
           npx cap add android
-          mkdir -p assets
-          cp icon-only.png icon-foreground.png icon-background.png assets/
-          npx @capacitor/assets@3 generate --android
           npx cap sync android
+      - name: Icono de la app
+        run: |
+          pip install pillow
+          python3 - <<'PY'
+          import os
+          from PIL import Image, ImageDraw
+          R='android/app/src/main/res'
+          icon=Image.open('icon-only.png').convert('RGBA')
+          fg=Image.open('icon-foreground.png').convert('RGBA')
+          for d,s in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
+              p=f'{R}/mipmap-{d}'; os.makedirs(p,exist_ok=True)
+              a=icon.resize((s,s),Image.LANCZOS); a.save(f'{p}/ic_launcher.png')
+              m=Image.new('L',(s*4,s*4),0); ImageDraw.Draw(m).ellipse((0,0,s*4-1,s*4-1),fill=255); m=m.resize((s,s),Image.LANCZOS)
+              r=a.copy(); r.putalpha(m); r.save(f'{p}/ic_launcher_round.png')
+              f=int(s*108/48); fg.resize((f,f),Image.LANCZOS).save(f'{p}/ic_launcher_foreground.png')
+          os.makedirs(f'{R}/mipmap-anydpi-v26',exist_ok=True); os.makedirs(f'{R}/values',exist_ok=True)
+          x='<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n<background android:drawable="@color/unfold_icon_bg"/>\n<foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n</adaptive-icon>\n'
+          for n in ('ic_launcher','ic_launcher_round'): open(f'{R}/mipmap-anydpi-v26/{n}.xml','w').write(x)
+          open(f'{R}/values/unfold_icon_colors.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="unfold_icon_bg">#000000</color></resources>\n')
+          print('Iconos listos')
+          PY
       - name: Permisos de notificaciones
         run: |
           sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <application#' android/app/src/main/AndroidManifest.xml
