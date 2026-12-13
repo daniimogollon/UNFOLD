@@ -198,7 +198,13 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ok=0
+          for intento in 1 2 3; do
+            if ./gradlew assembleDebug --no-daemon; then ok=1; break; fi
+            echo "Intento $intento fallo. Esperando antes de reintentar..."
+            sleep 60
+          done
+          [ "$ok" = "1" ]
       - uses: actions/upload-artifact@v4
         with:
           name: unfold-apk
