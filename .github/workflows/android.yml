@@ -9,6 +9,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -194,6 +196,17 @@ jobs:
               <string name="widget_desc">Una frase de UNFOLD en tu pantalla de inicio</string>
           </resources>
           EOF
+      - name: Llave de firma fija
+        env:
+          KS: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            mkdir -p ~/.android
+            echo "$KS" | base64 -d > ~/.android/debug.keystore
+            echo "Usando la llave fija de UNFOLD"
+          else
+            echo "Sin llave fija: se usara una temporal"
+          fi
       - name: Construir APK
         run: |
           cd android
@@ -209,4 +222,12 @@ jobs:
         with:
           name: unfold-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publicar APK en Releases
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk UNFOLD.apk
+          gh release view apk --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create apk --repo "$GITHUB_REPOSITORY" --title "UNFOLD para Android" --notes "Última versión del APK" --latest
+          gh release upload apk UNFOLD.apk --repo "$GITHUB_REPOSITORY" --clobber
           
