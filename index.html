@@ -449,7 +449,7 @@ async function programarNoti(min){
     const p=await LN.requestPermissions();
     if(p.display!=='granted')return 'permiso';
     const n=min===30?96:84,t0=Date.now();
-    await LN.schedule({notifications:Array.from({length:n},(_,i)=>({id:i+1,title:'UNFOLD',body:F[Math.floor(Math.random()*F.length)][1].slice(0,200),schedule:{at:new Date(t0+(i+1)*min*60000),allowWhileIdle:true}}))});
+    await LN.schedule({notifications:Array.from({length:n},(_,i)=>({id:i+1,title:'UNFOLD',body:F[Math.floor(Math.random()*F.length)].t.slice(0,200),schedule:{at:new Date(t0+(i+1)*min*60000),allowWhileIdle:true}}))});
     return 'ok';
   }catch(e){return 'error'}
 }
@@ -461,6 +461,10 @@ function pintarNoti(msg){
   $('notiEstado').textContent=msg!==undefined?msg:(notiMin?'La próxima llega en '+notiMin+' min y luego se repite.':'');
 }
 pintarNoti();if(notiMin)programarNoti(notiMin);
+/* Frases para el widget de la pantalla de inicio (la app instalada las guarda y el widget las lee) */
+(function(){const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Preferences;if(!P)return;
+  const t=F.map(f=>f.t).filter(x=>x.length<=150).sort(()=>Math.random()-.5).slice(0,40);
+  try{P.set({key:'widget_frases',value:JSON.stringify(t)})}catch(e){}})();
 
 /* Navegación */
 let vista='inicio';
