@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["index.html", "config.js", "icon-only.png", "icon-foreground.png", "package.json", "capacitor.config.json", ".github/workflows/android.yml"]
+    paths: ["index.html", "config.js", "icon-only.png", "icon-foreground.png", "icon-background.png", "package.json", "capacitor.config.json", ".github/workflows/android.yml"]
 
 jobs:
   apk:
@@ -26,8 +26,8 @@ jobs:
           cp index.html config.js www/
           npx cap add android
           mkdir -p assets
-          cp icon-only.png icon-foreground.png assets/
-          npx @capacitor/assets@3 generate --android --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000'
+          cp icon-only.png icon-foreground.png icon-background.png assets/
+          npx @capacitor/assets@3 generate --android
           npx cap sync android
       - name: Permisos de notificaciones
         run: |
